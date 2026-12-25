@@ -1,0 +1,56 @@
+name: Render HTML ke MP4
+
+on:
+  workflow_dispatch:
+    inputs:
+      html_file:
+        description: 'Nama file HTML (contoh: animasi.html)'
+        required: true
+        default: 'animasi.html'
+      duration:
+        description: 'Durasi rekaman (detik)'
+        required: true
+        default: '10'
+      width:
+        description: 'Lebar video (px)'
+        required: true
+        default: '1080'
+      height:
+        description: 'Tinggi video (px)'
+        required: true
+        default: '1920'
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil file repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Pasang FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Pasang Playwright dan Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Rekam HTML dan konversi ke MP4
+        env:
+          HTML_FILE: ${{ inputs.html_file }}
+          DURATION: ${{ inputs.duration }}
+          WIDTH: ${{ inputs.width }}
+          HEIGHT: ${{ inputs.height }}
+        run: node render.js
+
+      - name: Simpan hasil MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasil-mp4
+          path: output/*.mp4
+          retention-days: 7
